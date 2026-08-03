@@ -1,14 +1,14 @@
 {
-  "icon": "fas fa-rss",
+  "icon": "img/icon.png",
   "name": "RSS Feed",
   "description": "Display entries from an RSS feed.",
   "assets": [],
-  "version": "1.0.3",
+  "version": "1.0.4",
   "widgets": [
     {
       "category": "feed",
       "id": "rss",
-      "icon": "fas fa-rss",
+      "icon": "img/icon.png",
       "name": "RSS Feed",
       "description": "Display entries from an RSS feed.",
       "platform": "all",
