@@ -1,4 +1,4 @@
-import { httpFetch, signal, type Signal, type WidgetContext, type WidgetPayload } from '@displayduck/base';
+import { signal, Widget, type Signal, type WidgetConfigValues } from '@displayduck/base';
 
 type FeedEntry = {
   title: string;
@@ -8,7 +8,16 @@ type FeedEntry = {
   imageUrl: string;
 };
 
-export class DisplayDuckWidget {
+type RssConfig = WidgetConfigValues & {
+  url?: string;
+  refreshInterval?: number;
+  maxItems?: number;
+  skipItems?: number;
+  shadow?: boolean;
+  alignment?: string;
+};
+
+export class DisplayDuckWidget extends Widget<RssConfig> {
   private refreshTimerId: ReturnType<typeof setInterval> | null = null;
   private lastAppliedUrl = '';
   private lastAppliedInterval = 0;
@@ -17,7 +26,6 @@ export class DisplayDuckWidget {
   private effectiveInterval = 0;
   private effectiveMaxItems = 5;
   private effectiveSkipItems = 0;
-  private payload: WidgetPayload;
 
   public readonly feedEntries: Signal<FeedEntry[]>;
   public readonly errorMessage: Signal<string | null>;
@@ -29,8 +37,8 @@ export class DisplayDuckWidget {
   private readonly errorMessageState = signal<string | null>(null);
   private readonly fetchingState = signal(false);
 
-  public constructor(private readonly ctx: WidgetContext) {
-    this.payload = ctx.payload ?? {};
+  public constructor() {
+    super();
     this.feedEntries = this.feedEntriesState;
     this.errorMessage = this.errorMessageState;
     this.fetching = this.fetchingState;
@@ -40,8 +48,7 @@ export class DisplayDuckWidget {
     this.applyInputs();
   }
 
-  public onUpdate(payload: WidgetPayload): void {
-    this.payload = payload ?? {};
+  public onUpdate(): void {
     this.applyInputs();
   }
 
@@ -82,8 +89,7 @@ export class DisplayDuckWidget {
   }
 
   private getConfig<T>(key: string, fallback: T): T {
-    const config = (this.payload as { config?: Record<string, unknown> }).config ?? {};
-    return (config[key] as T | undefined) ?? fallback;
+    return (this.config as Record<string, unknown>)[key] as T ?? fallback;
   }
 
   private applyInputs(): void {
@@ -160,14 +166,20 @@ export class DisplayDuckWidget {
       return;
     }
 
+    if (!this.permissions.has('network')) {
+      this.updateEntries([]);
+      this.errorMessageState.set('Enable network access in widget settings.');
+      return;
+    }
+
     if (!hasExistingEntries) {
       this.fetchingState.set(true);
-      this.ctx.setLoading(true);
+      this.app.setLoading(true);
     }
     this.errorMessageState.set(null);
 
     try {
-      const text = await httpFetch(targetUrl);
+      const text = await this.network.fetch(targetUrl);
       const parser = new DOMParser();
       const xml = parser.parseFromString(text, 'text/xml');
       const channelImageUrl =
@@ -192,7 +204,7 @@ export class DisplayDuckWidget {
       }
     } finally {
       this.fetchingState.set(false);
-      this.ctx.setLoading(false);
+      this.app.setLoading(false);
     }
   }
 
@@ -303,9 +315,5 @@ export class DisplayDuckWidget {
     }
 
     return '';
-  }
-
-  private readAlignment(value: unknown): 'left' | 'right' {
-    return value === 'right' ? 'right' : 'left';
   }
 }
