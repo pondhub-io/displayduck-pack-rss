@@ -1,16 +1,9 @@
 const Q = () => typeof crypto < "u" && typeof crypto.randomUUID == "function" ? crypto.randomUUID() : `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 class Y {
+  pending = /* @__PURE__ */ new Map();
+  subscribers = /* @__PURE__ */ new Map();
   constructor() {
-    this.pending = /* @__PURE__ */ new Map(), this.subscribers = /* @__PURE__ */ new Map(), this.handleMessage = (e) => {
-      const t = e.data;
-      if (!(!t || typeof t != "object")) {
-        if (t.kind === "response") {
-          this.handleResponse(t);
-          return;
-        }
-        t.kind === "push" && this.handlePush(t);
-      }
-    }, self.addEventListener("message", this.handleMessage);
+    self.addEventListener("message", this.handleMessage);
   }
   call(e, t) {
     const s = Q(), i = { kind: "request", id: s, method: e, params: t };
@@ -28,6 +21,16 @@ class Y {
       s?.delete(t);
     };
   }
+  handleMessage = (e) => {
+    const t = e.data;
+    if (!(!t || typeof t != "object")) {
+      if (t.kind === "response") {
+        this.handleResponse(t);
+        return;
+      }
+      t.kind === "push" && this.handlePush(t);
+    }
+  };
   handleResponse(e) {
     const t = this.pending.get(e.id);
     t && (this.pending.delete(e.id), e.ok ? t.resolve(e.result) : t.reject(new Error(e.error ?? "RPC call failed.")));
@@ -39,20 +42,20 @@ class Y {
         s(e.payload);
   }
 }
-let R = null;
-const ee = () => (R || (R = new Y()), R), _ = /* @__PURE__ */ new Map(), te = (n) => String(n ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), se = (n) => {
-  const e = _.get(n);
+let M = null;
+const ee = () => (M || (M = new Y()), M), q = /* @__PURE__ */ new Map(), te = (n) => String(n ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), se = (n) => {
+  const e = q.get(n);
   if (e)
     return e;
   const t = n.replace(/\bthis\b/g, "__item"), s = new Function("scope", `with (scope) { return (${t}); }`);
-  return _.set(n, s), s;
-}, U = (n, e) => {
+  return q.set(n, s), s;
+}, C = (n, e) => {
   try {
     return se(n)(e);
   } catch {
     return "";
   }
-}, C = (n, e = 0, t) => {
+}, U = (n, e = 0, t) => {
   const s = [];
   let i = e;
   for (; i < n.length; ) {
@@ -71,7 +74,7 @@ const ee = () => (R || (R = new Y()), R), _ = /* @__PURE__ */ new Map(), te = (n
       continue;
     }
     if (c.startsWith("#if ")) {
-      const f = C(n, i, "/if");
+      const f = U(n, i, "/if");
       s.push({
         type: "if",
         condition: c.slice(4).trim(),
@@ -80,7 +83,7 @@ const ee = () => (R || (R = new Y()), R), _ = /* @__PURE__ */ new Map(), te = (n
       continue;
     }
     if (c.startsWith("#each ")) {
-      const f = C(n, i, "/each");
+      const f = U(n, i, "/each");
       s.push({
         type: "each",
         source: c.slice(6).trim(),
@@ -99,14 +102,14 @@ const ee = () => (R || (R = new Y()), R), _ = /* @__PURE__ */ new Map(), te = (n
       continue;
     }
     if (s.type === "expr") {
-      t += te(U(s.value, e));
+      t += te(C(s.value, e));
       continue;
     }
     if (s.type === "if") {
-      U(s.condition, e) && (t += T(s.children, e));
+      C(s.condition, e) && (t += T(s.children, e));
       continue;
     }
-    const i = U(s.source, e);
+    const i = C(s.source, e);
     if (Array.isArray(i))
       for (const a of i) {
         const l = Object.create(e);
@@ -115,14 +118,14 @@ const ee = () => (R || (R = new Y()), R), _ = /* @__PURE__ */ new Map(), te = (n
   }
   return t;
 }, ie = (n) => {
-  const e = C(n).nodes;
+  const e = U(n).nodes;
   return (t) => T(e, t);
 }, re = (n) => {
   if (typeof n != "function")
     return !1;
   const e = n;
   return e._isSignal === !0 && typeof e.set == "function" && typeof e.subscribe == "function";
-}, S = (n) => {
+}, w = (n) => {
   let e = n;
   const t = /* @__PURE__ */ new Set(), s = (() => e);
   return s._isSignal = !0, s.set = (i) => {
@@ -269,14 +272,14 @@ const oe = (n, e) => {
       return typeof s != "string" ? !1 : s in t || s in n;
     }
   }
-), D = "{{ASSETS}}", ce = /\{\{pack-install-path\}\}\/([^"')\s]+)/g, z = (n, e) => {
+), D = "{{ASSETS}}", ce = /\{\{pack-install-path\}\}\/([^"')\s]+)/g, L = (n, e) => {
   const t = e.trim().replace(/^\.\/+/, "").replace(/^\/+/, "");
   return !n || !t ? e : `${n.replace(/\/+$/, "")}/${t}`;
-}, L = (n, e) => {
+}, z = (n, e) => {
   if (!e)
     return n;
   let t = n;
-  return t.includes(D) && (t = t.replaceAll(D, e)), t.replace(ce, (s, i) => z(e, i));
+  return t.includes(D) && (t = t.replaceAll(D, e)), t.replace(ce, (s, i) => L(e, i));
 };
 class de {
   constructor(e, t) {
@@ -308,6 +311,19 @@ class de {
   }
 }
 let he = class {
+  dom;
+  assets;
+  network;
+  media;
+  audio;
+  metrics;
+  storage;
+  permissions;
+  app;
+  _getConfig;
+  _getPayload;
+  _onRegister;
+  _onResizeRegister;
   get config() {
     return this._getConfig();
   }
@@ -338,12 +354,12 @@ const fe = (n, e) => {
   let s = null, i = {}, a = {}, l = "", c = [], f = [], h = !1, u = !1, b = () => {
   };
   const g = /* @__PURE__ */ new Map();
-  let w = null;
+  let S = null;
   const I = (r, o, d) => {
     let m = g.get(r);
     m || (m = /* @__PURE__ */ new Map(), g.set(r, m));
     let p = m.get(o);
-    return p || (p = /* @__PURE__ */ new Set(), m.set(o, p), t.emit("on.register", { eventName: r, selector: o })), p.add(d), w ??= t.subscribe("dom-event", (k) => {
+    return p || (p = /* @__PURE__ */ new Set(), m.set(o, p), t.emit("on.register", { eventName: r, selector: o })), p.add(d), S ??= t.subscribe("dom-event", (k) => {
       const y = k, x = g.get(y.eventName)?.get(y.selector);
       if (x)
         for (const X of [...x])
@@ -352,8 +368,8 @@ const fe = (n, e) => {
       p?.delete(d);
     };
   }, E = /* @__PURE__ */ new Set();
-  let F = null;
-  const O = (r) => (E.add(r), F ??= t.subscribe("resize", (o) => {
+  let P = null;
+  const O = (r) => (E.add(r), P ??= t.subscribe("resize", (o) => {
     const d = o;
     for (const m of [...E])
       m(d);
@@ -374,7 +390,7 @@ const fe = (n, e) => {
     set: (r, o) => t.call("storage.set", { key: r, value: o }),
     remove: (r) => t.call("storage.remove", { key: r })
   }, A = /* @__PURE__ */ new Map();
-  let P = null;
+  let F = null;
   const H = {
     playHls: (r) => t.call("media.playHls", { url: r }),
     stop: () => t.call("media.stop"),
@@ -382,7 +398,7 @@ const fe = (n, e) => {
     setMuted: (r) => t.call("media.setMuted", { muted: r }),
     on: (r, o) => {
       let d = A.get(r);
-      return d || (d = /* @__PURE__ */ new Set(), A.set(r, d)), d.add(o), P ??= t.subscribe("media-event", (m) => {
+      return d || (d = /* @__PURE__ */ new Set(), A.set(r, d)), d.add(o), F ??= t.subscribe("media-event", (m) => {
         const { eventName: p, detail: k } = m, y = A.get(p);
         if (y)
           for (const x of [...y])
@@ -396,9 +412,9 @@ const fe = (n, e) => {
     setVolume: (r, o, d) => t.call("audio.setVolume", { vendor: r, deviceId: o, volumePercent: d }),
     setMuted: (r, o, d) => t.call("audio.setMuted", { vendor: r, deviceId: o, muted: d })
   };
-  let q = null, v = null;
+  let _ = null, v = null;
   const V = {
-    subscribe: (r, o) => (v = o, q ??= t.subscribe("metrics-update", (d) => {
+    subscribe: (r, o) => (v = o, _ ??= t.subscribe("metrics-update", (d) => {
       v?.(d);
     }), t.call("metrics.subscribe", { intervalMs: r }), () => {
       v = null, t.call("metrics.unsubscribe").catch(() => {
@@ -418,15 +434,15 @@ const fe = (n, e) => {
   }, K = {
     query: (r) => new de(t, r)
   }, Z = {
-    resolve: (r) => z(l, r)
-  }, M = () => {
+    resolve: (r) => L(l, r)
+  }, R = () => {
     if (h = !1, !s || u)
       return;
-    const r = le(s, i), o = L(e.template, l), d = L(e.styles, l), p = ie(o)(r);
+    const r = le(s, i), o = z(e.template, l), d = z(e.styles, l), p = ie(o)(r);
     t.emit("render", { html: p, styles: d }), s.afterRender?.();
   }, J = () => {
     h || u || (h = !0, queueMicrotask(() => {
-      !u && h && M();
+      !u && h && R();
     }));
   };
   t.subscribe("init", (r) => {
@@ -445,18 +461,18 @@ const fe = (n, e) => {
       getPayload: () => i,
       onRegister: I,
       onResizeRegister: O
-    }), b = oe(s, J), s.onInit?.(), M();
+    }), b = oe(s, J), s.onInit?.(), R();
   }), t.subscribe("payload-update", (r) => {
     const o = r;
-    i = o.payload ?? {}, a = o.config ?? {}, s?.onUpdate?.(i), M();
+    i = o.payload ?? {}, a = o.config ?? {}, s?.onUpdate?.(i), R();
   }), t.subscribe("destroy", () => {
-    u = !0, h = !1, b(), w?.(), F?.(), P?.(), q?.(), v && (v = null, t.call("metrics.unsubscribe").catch(() => {
+    u = !0, h = !1, b(), S?.(), P?.(), F?.(), _?.(), v && (v = null, t.call("metrics.unsubscribe").catch(() => {
     })), s?.onDestroy?.();
   }), t.emit("ready");
 };
 let ue = class extends he {
   constructor() {
-    super(), this.refreshTimerId = null, this.lastAppliedUrl = "", this.lastAppliedInterval = 0, this.lastAppliedMaxItems = 5, this.lastAppliedSkipItems = 0, this.effectiveInterval = 0, this.effectiveMaxItems = 5, this.effectiveSkipItems = 0, this.shadows = S(!1), this.alignment = S("left"), this.feedEntriesState = S([]), this.errorMessageState = S(null), this.fetchingState = S(!1), this.feedEntries = this.feedEntriesState, this.errorMessage = this.errorMessageState, this.fetching = this.fetchingState;
+    super(), this.refreshTimerId = null, this.lastAppliedUrl = "", this.lastAppliedInterval = 0, this.lastAppliedMaxItems = 5, this.lastAppliedSkipItems = 0, this.effectiveInterval = 0, this.effectiveMaxItems = 5, this.effectiveSkipItems = 0, this.shadows = w(!1), this.alignment = w("left"), this.feedEntriesState = w([]), this.errorMessageState = w(null), this.fetchingState = w(!1), this.feedEntries = this.feedEntriesState, this.errorMessage = this.errorMessageState, this.fetching = this.fetchingState;
   }
   onInit() {
     this.applyInputs();
@@ -522,8 +538,8 @@ let ue = class extends he {
     t || (this.fetchingState.set(!0), this.app.setLoading(!0)), this.errorMessageState.set(null);
     try {
       const s = await this.network.fetch(e), a = new DOMParser().parseFromString(s, "text/xml"), l = a.querySelector("channel > image > url")?.textContent?.trim() ?? "", c = a.querySelectorAll("item"), f = Array.from(c).map((h) => {
-        const u = h.querySelector("title")?.textContent || "", b = h.querySelector("link")?.textContent || "", g = h.querySelector("description")?.textContent || "", w = h.querySelector("pubDate")?.textContent || "", I = this.extractItemImageUrl(h, g) || l;
-        return { title: u, link: b, description: g, pubDate: w, imageUrl: I };
+        const u = h.querySelector("title")?.textContent || "", b = h.querySelector("link")?.textContent || "", g = h.querySelector("description")?.textContent || "", S = h.querySelector("pubDate")?.textContent || "", I = this.extractItemImageUrl(h, g) || l;
+        return { title: u, link: b, description: g, pubDate: S, imageUrl: I };
       }).slice(this.effectiveSkipItems, this.effectiveSkipItems + this.effectiveMaxItems);
       this.updateEntries(f);
     } catch (s) {
